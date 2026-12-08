@@ -1,7 +1,7 @@
-// The notebook icon catalogs: the SF Symbols (design/icons/notebook-symbols.json) and Lucide icons (design/icons/notebook-lucide.json) a notebook can show, by
-// category, with the extra words search matches. Names only; Rust accepts only these names (`notebook_icon` in src-tauri/src/storage/records.rs).
+// Notebook icon catalogs by category, with searchable aliases. Rust validates the same names.
 import lucideCatalog from '../../design/icons/notebook-lucide.json'
 import catalog from '../../design/icons/notebook-symbols.json'
+import { NOTEBOOK_KUBAI_NAMES } from './notebookKubaiNames'
 
 export const NOTEBOOK_ICON_CATEGORIES = [
   'people',
@@ -42,8 +42,9 @@ export const CATEGORY_ICONS: Readonly<Record<NotebookIconCategory, string>> = Ob
 ) as Record<NotebookIconCategory, string>
 
 export const LUCIDE_ICON_PREFIX = 'lucide:'
+export const KUBAI_ICON_PREFIX = 'kubai:'
 
-export type NotebookIconSet = 'sfSymbols' | 'lucide'
+export type NotebookIconSet = 'sfSymbols' | 'lucide' | 'kubai'
 
 /** `name` is what `books.icon` stores: `lucide:<glyph>`. */
 export const NOTEBOOK_LUCIDE_ICONS: readonly NotebookSymbol[] = Object.entries(
@@ -67,40 +68,24 @@ export function isNotebookSymbol(name: unknown): name is string {
 }
 
 export function isNotebookIcon(name: unknown): name is string {
-  return isNotebookSymbol(name) || (typeof name === 'string' && lucideByName.has(name))
+  return (
+    typeof name === 'string' &&
+    (byName.has(name) || lucideByName.has(name) || kubaiGlyphOf(name) !== null)
+  )
 }
 
-export const notebookIcon = (name: string): NotebookSymbol | undefined =>
+export const notebookSfOrLucideIcon = (name: string): NotebookSymbol | undefined =>
   byName.get(name) ?? lucideByName.get(name)
 
 /** The Lucide glyph of a stored icon; null for an SF Symbol or a name outside the catalog. */
 export const lucideGlyphOf = (icon: string | null): string | null =>
   icon !== null && lucideByName.has(icon) ? icon.slice(LUCIDE_ICON_PREFIX.length) : null
 
+export function kubaiGlyphOf(icon: string | null): string | null {
+  if (!icon?.startsWith(KUBAI_ICON_PREFIX)) return null
+  const glyph = icon.slice(KUBAI_ICON_PREFIX.length)
+  return NOTEBOOK_KUBAI_NAMES.has(glyph) ? glyph : null
+}
+
 export const notebookIconSet = (icon: string): NotebookIconSet =>
-  lucideByName.has(icon) ? 'lucide' : 'sfSymbols'
-
-const iconsOf = (set: NotebookIconSet) =>
-  set === 'lucide' ? NOTEBOOK_LUCIDE_ICONS : NOTEBOOK_SYMBOLS
-
-export function symbolsInCategory(
-  category: NotebookIconCategory,
-  set: NotebookIconSet = 'sfSymbols',
-): NotebookSymbol[] {
-  return iconsOf(set).filter((s) => s.category === category)
-}
-
-export function searchNotebookSymbols(
-  query: string,
-  set: NotebookIconSet = 'sfSymbols',
-): NotebookSymbol[] {
-  const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean)
-  if (words.length === 0) return []
-  return iconsOf(set).filter((s) => {
-    const name = s.name.startsWith(LUCIDE_ICON_PREFIX)
-      ? s.name.slice(LUCIDE_ICON_PREFIX.length)
-      : s.name
-    const texts = [name, name.replace(/[.-]/g, ' '), ...s.keywords]
-    return words.every((w) => texts.some((text) => text.includes(w)))
-  })
-}
+  kubaiGlyphOf(icon) !== null ? 'kubai' : lucideByName.has(icon) ? 'lucide' : 'sfSymbols'
