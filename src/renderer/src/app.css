@@ -301,8 +301,17 @@ button {
 }
 
 .window {
+  --list-layout-min-width: var(--size-list-min-width);
   display: flex;
   height: 100%;
+}
+
+.window:is([data-board], [data-gallery]) {
+  --list-layout-min-width: var(--size-board-min-width);
+}
+
+.window:is([data-board], [data-gallery]):has(> .content > .panes-split) {
+  --sidebar-list-reserve: calc(var(--list-layout-min-width) + var(--size-sidebar-inset) * 2);
 }
 
 .sidebar,
@@ -614,8 +623,10 @@ button {
   /* Above the list, so the sidebar's soft shadow fades out over it instead of stopping at its edge. */
   position: relative;
   width: var(--sidebar-width, var(--size-sidebar-width));
-  /* A narrow window shrinks the note list to its minimum first, the editor keeps its two panes, and only then does the sidebar give way. */
-  max-width: calc(100% - var(--size-list-min-width) - var(--size-pane-min-width) * 2);
+  /* The list gives way first, then the sidebar; the editor keeps room for two Split panes. */
+  max-width: calc(
+    100% - var(--sidebar-list-reserve, var(--size-list-min-width)) - var(--size-pane-min-width) * 2
+  );
   min-width: var(--size-sidebar-min-width);
   flex-shrink: 0;
   display: flex;
@@ -970,6 +981,7 @@ button {
 }
 
 .sidebar-workspace-parent {
+  display: flex;
   flex: 0 1 auto;
   min-width: 0;
   padding: 0;
@@ -977,6 +989,9 @@ button {
   background: transparent;
   color: inherit;
   font: inherit;
+}
+
+.sidebar-workspace-parent > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -988,6 +1003,7 @@ button {
 
 .sidebar-workspace-parent + .sidebar-workspace-parent::before {
   content: '/';
+  flex: none;
   padding-inline: var(--space-1);
 }
 
@@ -1791,7 +1807,7 @@ button {
   width: var(--list-width, var(--size-list-default-width));
   max-width: var(--size-list-max-width);
   flex-shrink: 1;
-  min-width: var(--size-list-min-width);
+  min-width: var(--list-layout-min-width);
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -1900,6 +1916,7 @@ button {
   flex: 1;
   width: auto;
   min-width: 0;
+  container: list-search / inline-size;
 }
 
 .list-filter .list-create {
@@ -2048,6 +2065,31 @@ button {
 
 .list-filter .search-field:has(> .search-pills) input {
   min-width: 56px;
+}
+
+@container list-search (width < 260px) {
+  .list-filter .search-field:has(> .search-pills) {
+    flex-wrap: wrap;
+    height: auto;
+    padding-block-start: var(--space-1);
+    border-radius: var(--radius-field);
+  }
+
+  .search-pills {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .search-pill {
+    box-sizing: border-box;
+    max-width: 100%;
+  }
+
+  .list-filter .search-field:has(> .search-pills) input {
+    min-width: 0;
+    height: var(--size-toolbar-control);
+    padding-inline-start: var(--space-4);
+  }
 }
 
 .tag-suggestions.search-suggestions {
@@ -2502,7 +2544,6 @@ button {
 .list:is(.board, .gallery, .table-layout) {
   width: var(--list-width);
   max-width: none;
-  min-width: var(--size-board-min-width);
 }
 
 .list-filter-tools {
@@ -3194,8 +3235,8 @@ div.card-placeholder {
   visibility: hidden;
 }
 
-/* Beside a board or a gallery the editor gives way only to the width its toolbar and header need; the board's columns scroll sideways instead. */
-.window:is([data-board], [data-gallery]) .content {
+/* Without Split, the editor beside a board, gallery or table only needs room for its toolbar and header. */
+.window:is([data-board], [data-gallery]) .content:not(:has(> .panes-split)) {
   min-width: var(--size-board-editor-min-width);
 }
 
