@@ -87,7 +87,10 @@ describe('editor settings', () => {
       pasteUrl: 'link',
       syncScroll: true,
       inlineImages: true,
-      loadRemoteImages: true,
+      loadRemoteImages: false,
+      loadRemoteEmbeds: false,
+      privacyMode: false,
+      privacyPrevious: null,
       appearance: 'system',
       lightTheme: 'default',
       darkTheme: 'default',
@@ -312,6 +315,24 @@ describe('editor settings', () => {
     expect(checkEditorSettingsPatch({ loadRemoteImages: false })).toEqual({
       loadRemoteImages: false,
     })
+    expect(checkEditorSettingsPatch({ loadRemoteEmbeds: true })).toEqual({
+      loadRemoteEmbeds: true,
+    })
+    expect(checkEditorSettingsPatch({ privacyMode: true })).toEqual({
+      privacyMode: true,
+    })
+    const prev = {
+      loadRemoteImages: true,
+      loadRemoteEmbeds: false,
+      autoDownloadUpdates: true,
+      icloudAutoJoin: true,
+    }
+    expect(checkEditorSettingsPatch({ privacyPrevious: prev })).toEqual({
+      privacyPrevious: prev,
+    })
+    expect(checkEditorSettingsPatch({ privacyPrevious: null })).toEqual({
+      privacyPrevious: null,
+    })
     expect(checkEditorSettingsPatch({ autoDownloadUpdates: false })).toEqual({
       autoDownloadUpdates: false,
     })
@@ -373,6 +394,20 @@ describe('editor settings', () => {
       { inlineImages: 1 },
       { loadRemoteImages: 'off' },
       { loadRemoteImages: 0 },
+      { loadRemoteEmbeds: 'off' },
+      { privacyMode: 'on' },
+      { privacyPrevious: 'yes' },
+      { privacyPrevious: [] },
+      { privacyPrevious: { loadRemoteImages: true } },
+      {
+        privacyPrevious: {
+          loadRemoteImages: true,
+          loadRemoteEmbeds: false,
+          autoDownloadUpdates: true,
+          icloudAutoJoin: false,
+          extra: true,
+        },
+      },
       { appearance: 'auto' },
       { appearance: true },
       { systemAccent: 'on' },
