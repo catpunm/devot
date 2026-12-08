@@ -1,0 +1,35 @@
+name: Personal iOS IPA
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: xcode-27
+    env:
+      DEVOT_XCODE: /Applications/Xcode_27.2.app
+    steps:
+      - uses: actions/checkout@v5
+      - run: sh scripts/ci/xcode.sh
+      - run: brew install xcodegen
+      - uses: ./.github/actions/setup-node-pnpm
+      - name: Install Rust for iPhone
+        working-directory: src-tauri
+        run: |
+          rustup toolchain install
+          rustup target add aarch64-apple-ios
+      - name: Build and package unsigned IPA
+        run: |
+          node scripts/release/release.ts set-version "v$(tr -d '[:space:]' < release-version)"
+          pnpm tauri ios build --archive-only --no-sign
+          archive=$(find src-tauri/gen/apple/build -maxdepth 2 -type d -name '*.xcarchive' -print -quit)
+          test -d "$archive/Products/Applications/Devot.app"
+          mkdir -p Payload
+          ditto "$archive/Products/Applications/Devot.app" Payload/Devot.app
+          ditto -c -k --keepParent Payload Devot-unsigned.ipa
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Devot-unsigned-ipa
+          path: Devot-unsigned.ipa
+          if-no-files-found: error
