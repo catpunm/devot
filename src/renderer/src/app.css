@@ -6612,12 +6612,9 @@ button.model-popup[aria-disabled='true'] {
   margin: 0;
 }
 
-.page-setup select {
-  box-sizing: border-box;
-  height: var(--size-segment-height);
-  border-radius: var(--radius-control);
-  font: inherit;
-  font-size: var(--font-size-body);
+.page-setup-choice .select,
+.page-setup-choice .select > select {
+  width: 100%;
 }
 
 .page-setup-band {
